@@ -23,6 +23,9 @@ gmr1_ambe_decode_SOURCES = gmr1_ambe_decode.c
 gmr1_ambe_decode_LDADD = $(top_builddir)/src/codec/libgmr1-codec.a \
 			 $(LIBOSMOCORE_LIBS) -lm
 
+noinst_LIBRARIES = liba5obs.a
+liba5obs_a_SOURCES = a5_obs.c
+
 bin_PROGRAMS += gmr1_ks_extract
 
 gmr1_ks_extract_SOURCES = gmr1_ks_extract.c gmr1_known_voice.c
