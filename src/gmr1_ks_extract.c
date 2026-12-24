@@ -6,9 +6,9 @@
 #include <osmocom/core/bits.h> // для удобства битовых макросов, но можно и свои
 
 #include "gmr1_ks_collect.h"  // для struct gmr1_frame_meta
-#include "ks_frag.h"          // для struct gmr1_ks_fragment и метаданных
+#include "ks_flag.h"          // для struct gmr1_ks_fragment и метаданных
 #include "gmr1_d11_voice.h"   // твои заголовки с описанием форматов кадров
-#include "gmr1_ccch_*"        // и т.п.
+// #include "gmr1_ccch_*"        // и т.п.
 
 #include "ks_known.h"
 #include "gmr1_known_voice.h"  // прототип gmr1_tch3_known_fields()

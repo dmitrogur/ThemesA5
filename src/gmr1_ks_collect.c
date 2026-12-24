@@ -15,7 +15,7 @@
 
 
 #include "gmr1_ks_collect.h"   /* struct gmr1_frame_meta, enum gmr1_chan_type */
-// #include "ks_frag.h"           /* struct gmr1_ks_frag_meta - если ты тут его используешь 
+#include "ks_flag.h"           /* struct gmr1_ks_frag_meta - если ты тут его используешь 
 #include "ks_known.h"          /* struct gmr1_known_field */
 
 /* Распаковка упакованных байтов в массив ubit_t */
