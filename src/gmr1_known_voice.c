@@ -2,6 +2,7 @@
 #include <string.h>
 #include "ks_known.h"
 #include "gmr1_r20_tch3.h"   // или твой gmr1_d11_voice.h / r212_tch3.h и т.п.
+#include "gmr1_d11_voice.h"
 
 int gmr1_tch3_known_fields(uint16_t n_bits,
                            struct gmr1_known_field *out,
