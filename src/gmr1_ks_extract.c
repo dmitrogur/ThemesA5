@@ -75,7 +75,7 @@ int main(int argc, char **argv)
 
         unpack_bits(packed, n_bits, cipher_bits);
 
-        // Теперь cipher_bits - это один зашифрованный логический кадр
+        // Теперь cipher_bits - это один кодированый логический кадр
 
         // 1) В зависимости от meta.channel_type выбираем парсер / известные поля
         // Например:

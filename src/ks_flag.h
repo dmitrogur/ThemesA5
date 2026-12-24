@@ -9,6 +9,6 @@ struct gmr1_ks_frag_meta {
 
 struct gmr1_ks_fragment {
     struct gmr1_ks_frag_meta meta;
-    // За простоту: упакуем биты keystream в байты, как и ciphertext
+    // За простоту: упакуем биты maskstream в байты, как и hertext
     uint8_t bits[];  // длиной ceil(len_bits/8)
 };

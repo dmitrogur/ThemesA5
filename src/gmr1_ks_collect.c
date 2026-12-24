@@ -2,7 +2,7 @@
  *
  * Offline extractor: читает gmr1_raw_frames.bin (лог сырых зашифрованных
  * кадров из gmr1_rx + gmr1_ks_collect), выделяет известный plaintext для
- * TCH3 (по gmr1_tch3_known_fields), вычисляет keystream и сохраняет
+ * TCH3 (по gmr1_tch3_known_fields), вычисляет maskstream и сохраняет
  * фрагменты в ks_frags.bin.
  */
 
@@ -115,7 +115,7 @@ int main(int argc, char **argv)
             for (int f = 0; f < nf; f++) {
                 struct gmr1_known_field *kf = &fields[f];
 
-                /* Описание одного фрагмента keystream */
+                /* Описание одного фрагмента maskstream */
                 struct gmr1_ks_frag_meta fmeta;
                 memset(&fmeta, 0, sizeof(fmeta));
 
@@ -126,14 +126,14 @@ int main(int argc, char **argv)
                 fmeta.bit_offset   = kf->bit_offset;
                 fmeta.len_bits     = kf->len_bits;
 
-                /* Упакованный keystream */
+                /* Упакованный maskstream */
                 uint8_t ks_packed[32]; /* хватит для 256 бит */
                 memset(ks_packed, 0, sizeof(ks_packed));
 
                 for (int i = 0; i < kf->len_bits; i++) {
                     uint8_t plain_bit = get_bit_packed(kf->bits, i);                    /* ожидаемый plaintext */
                     uint8_t ciph_bit  = get_bit_ubit(cipher_bits, kf->bit_offset + i); /* зашифрованный бит */
-                    uint8_t ks_bit    = plain_bit ^ ciph_bit;                          /* keystream = C XOR P */
+                    uint8_t ks_bit    = plain_bit ^ ciph_bit;                          /* maskstream = C XOR P */
 
                     set_bit_packed(ks_packed, i, ks_bit);
                 }
