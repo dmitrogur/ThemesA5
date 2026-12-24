@@ -34,6 +34,7 @@
 #include "gmr1_r20_rc9_route.h"
 #include "gmr1_r20_rc10_voice.h"
 #include "gmr1_r20_rc11_parity.h"
+#include "gmr1_ks_collect.h"
 
 #include <osmocom/core/bits.h>
 #include <osmocom/core/utils.h>
@@ -1103,7 +1104,15 @@ rx_tch9(struct chan_desc *cd)
     const ubit_t *d131_csd_a5_ptr = NULL;
     if (d131_rx_hook_cipher(&cd->tch9_state.d131) ==
         D131_CIPHER_KC_CONFIRMED_AND_APPLIED) {
-        gmr1_a5(1, cd->kc, cd->fn, 658, d131_csd_a5, NULL);
+        struct gmr1_frame_meta meta_csd = {
+            .frame_id     = cd->fn,
+            .direction    = 0,              // downlink
+            .channel_type = GMR1_CHAN_SIG,  // CSD/сигналинг
+            .slot         = 0,              // если есть поле слота - подставь его
+        };
+
+        gmr1_ks_collect_frame(&meta_csd, d131_csd_a5, 658);
+        gmr1_a5(1, cd->kc, cd->fn, 658, d131_csd_a5, NULL);        
         d131_csd_a5_ptr = d131_csd_a5;
     }
     /* Physical NT9 positions 56..65 carry SACCH bits. */
@@ -1121,6 +1130,15 @@ rx_tch9(struct chan_desc *cd)
 
 	if (rv < 0)
 		return rv;
+
+    /* Логируем зашифрованный кадр до применения A5-GMR-1 */
+    struct gmr1_frame_meta meta_nt9 = {
+        .frame_id     = cd->fn,
+        .direction    = 0,              // downlink (если это DL; если UL — поставь 1)
+        .channel_type = GMR1_CHAN_SIG,  // CSD/FACCH, сигнальный канал
+        .slot         = 0,              // если есть поле слота в cd, можно его подставить
+    };
+    gmr1_ks_collect_frame(&meta_nt9, ciph, 658);        
 
 	/* Wave2 cipher state: only generate A5/1 with a supplied known Kc. */
 	gmr1_a5(((d131_rx_hook_cipher(&cd->tch9_state.d131) == D131_CIPHER_KC_CONFIRMED_AND_APPLIED) && cd->kc_present) ? 1 : 0,
@@ -1585,16 +1603,34 @@ _rx_tch3_facch_decode(struct chan_desc *cd,
     block_fn=a->base_fn;
     if (gmr1_d1146_facch_a51(st->ciph,cd->kc_present)) {
         ciph=cipher_bits;
-        for (i=0;i<4;i++)
-            gmr1_a5(1,cd->kc,a->fn[i],96,ciph+96*i,NULL);
+        for (i=0;i<4;i++) {
+            struct gmr1_frame_meta meta_voice = {
+                .frame_id     = a->fn[i],
+                .direction    = 0,
+                .channel_type = GMR1_CHAN_VOICE,
+                .slot         = 0,    // или cd->slot, если есть
+            };
+
+            gmr1_ks_collect_frame(&meta_voice, ciph + 96*i, 96);
+            gmr1_a5(1, cd->kc, a->fn[i], 96, ciph + 96*i, NULL);            
+        }    
     }
     crc = d137_r3_facch3_decode_observe(cd, l2, gmr1_facch3_decode(l2,sbits,a->ebits,ciph,&conv)); /* D137_RC1_R2_FACCH3: R3 expression-bound hook */
     gmr1_d1146_facch_attempt(&st->d1146_cipher,ciph != NULL,crc==0);
     fprintf(stderr,"crc=%d, conv=%d\n",crc,conv);
     if (gmr1_d1146_facch_retry_a51(st->ciph,cd->kc_present,crc)) {
         ciph=cipher_bits;
-        for (i=0;i<4;i++)
-            gmr1_a5(1,cd->kc,a->fn[i],96,ciph+96*i,NULL);
+        for (i=0;i<4;i++) {
+            struct gmr1_frame_meta meta_voice = {
+                .frame_id     = a->fn[i],
+                .direction    = 0,
+                .channel_type = GMR1_CHAN_VOICE,
+                .slot         = 0,    // или cd->slot, если есть
+            };
+
+            gmr1_ks_collect_frame(&meta_voice, ciph + 96*i, 96);
+            gmr1_a5(1, cd->kc, a->fn[i], 96, ciph + 96*i, NULL);              
+        }    
         crc = d137_r3_facch3_decode_observe(cd, l2, gmr1_facch3_decode(l2,sbits,a->ebits,ciph,&conv)); /* D137_RC1_R2_FACCH3: R3 expression-bound hook */
         gmr1_d1146_facch_attempt(&st->d1146_cipher,1,crc==0);
         fprintf(stderr,"crc=%d, conv=%d\n",crc,conv);
@@ -2266,7 +2302,16 @@ _rx_tch3_speech(struct chan_desc *cd, struct osmo_cxvec *burst)
     {
         int used_a51=gmr1_d1146_speech_a51(cd->tch3_state.ciph,
                                            cd->kc_present);
+        struct gmr1_frame_meta meta_tch3 = {
+            .frame_id     = cd->fn,
+            .direction    = 0,
+            .channel_type = GMR1_CHAN_TCH3,
+            .slot         = 0,
+        };
+
+        gmr1_ks_collect_frame(&meta_tch3, ciph, 208);
         gmr1_a5(used_a51 ? 1 : 0, cd->kc, cd->fn, 208, ciph, NULL);
+
         if (cd->d11_voice_enabled)
             gmr1_d1146_speech_burst(&cd->tch3_state.d1146_cipher,used_a51);
     }
@@ -2554,8 +2599,17 @@ static void r20_tch3_shadow_observe(struct chan_desc *cd,
             row.facch_base_fn=(int)a->base_fn;
             if (used_a51) {
                 cipher=stream;
-                for (int i=0;i<4;i++)
+                for (int i=0;i<4;i++) {
+                    struct gmr1_frame_meta meta_tch3 = {
+                        .frame_id     = cd->fn,
+                        .direction    = 0,
+                        .channel_type = GMR1_CHAN_TCH3,
+                        .slot         = 0,
+                    };
+
+                    gmr1_ks_collect_frame(&meta_tch3, cipher, 208);                    
                     gmr1_a5(1,cd->kc,a->fn[i],96,cipher+96*i,NULL);
+                }    
             }
             row.facch_crc=gmr1_facch3_decode(l2,bits_s,a->ebits,
                                                cipher,&row.facch_conv);
@@ -2581,7 +2635,15 @@ static void r20_tch3_shadow_observe(struct chan_desc *cd,
         row.speech_cipher_hypothesis=0; /* NO_KC / A5-0 test only */
         if (gmr1_d1146_speech_a51(cd->tch3_state.ciph,cd->kc_present)) {
             row.speech_cipher_hypothesis=1;
-            gmr1_a5(1,cd->kc,cd->fn,208,cipher,NULL);
+            struct gmr1_frame_meta meta_tch3 = {
+                .frame_id     = cd->fn,
+                .direction    = 0,
+                .channel_type = GMR1_CHAN_TCH3,
+                .slot         = 0,
+            };
+
+            gmr1_ks_collect_frame(&meta_tch3, ciph, 208);
+            gmr1_a5(1, cd->kc, cd->fn, 208, cipher, NULL);            
             ciph=cipher;
         }
         gmr1_tch3_decode(frame0,frame1,bits_s,speech_bits,ciph,0,
@@ -2803,6 +2865,14 @@ static void r217_edge_sweep_audit(struct chan_desc *cd,float old_energy,int dkab
                 const int encrypted=gmr1_d1146_speech_a51(
                                      cd->tch3_state.ciph,cd->kc_present);
                 struct r20_tch3_reencode_quality quality;
+                struct gmr1_frame_meta meta_tch3 = {
+                    .frame_id     = cd->fn,
+                    .direction    = 0,
+                    .channel_type = GMR1_CHAN_TCH3,
+                    .slot         = 0,
+                };
+
+                gmr1_ks_collect_frame(&meta_tch3, cipher, 208);                
                 gmr1_a5(encrypted ? 1 : 0,cd->kc,cd->fn,208,cipher,NULL);
                 gmr1_tch3_decode(frame0,frame1,status,soft,cipher,0,
                                  &cv0,&cv1);
@@ -3997,6 +4067,8 @@ int main(int argc, char *argv[])
     /* M09 diagnostic stage finalization: distinct CLI signature allows
      * launch scripts to refuse an out-of-date receiver before opening IQ.
      * No live decode paths or DSP are modified by this attestation. */
+
+    gmr1_ks_collect_init("gmr1_raw_frames.bin");
     if (argc == 2 && strcmp(argv[1], "--group2-native-m09-voice-r7-fix1-info") == 0) {
         puts("group2-m09-voice-r7-fix1-final; rf=FIVE_CFO_FIXED_TOA; "
              "launcher=STRICT_VERSION_GATE; diag=COMPLETE_OR_FAIL; "
@@ -5323,6 +5395,6 @@ err:
         r21_wav_close(&r21_rx_wav);
         r21_rx_wav_opened=0;
     }
-
+    gmr1_ks_collect_shutdown();
 	return rv;
 }
