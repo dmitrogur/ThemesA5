@@ -23,5 +23,10 @@ gmr1_ambe_decode_SOURCES = gmr1_ambe_decode.c
 gmr1_ambe_decode_LDADD = $(top_builddir)/src/codec/libgmr1-codec.a \
 			 $(LIBOSMOCORE_LIBS) -lm
 
+bin_PROGRAMS += gmr1_ks_extract
+
+gmr1_ks_extract_SOURCES = gmr1_ks_extract.c gmr1_known_voice.c
+gmr1_ks_extract_LDADD   = $(LIBOSMOCORE_LIBS)
+
 # R20 native metadata and multi-follow belong to the core receiver.
 EXTRA_DIST = gmr1_r20_monitor.h gmr1_r20_multifollow.h gmr1_r20_rc8_voice.h gmr1_r7_si.h
