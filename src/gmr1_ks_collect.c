@@ -13,10 +13,10 @@
 
 #include <osmocom/core/bits.h>
 
+
 #include "gmr1_ks_collect.h"   /* struct gmr1_frame_meta, enum gmr1_chan_type */
+// #include "ks_frag.h"           /* struct gmr1_ks_frag_meta - если ты тут его используешь 
 #include "ks_known.h"          /* struct gmr1_known_field */
-#include "ks_frag.h"           /* struct gmr1_ks_frag_meta */
-#include "gmr1_known_voice.h"  /* int gmr1_tch3_known_fields(uint16_t, struct gmr1_known_field*, int) */
 
 /* Распаковка упакованных байтов в массив ubit_t */
 static void unpack_bits(const uint8_t *bytes_in, size_t n_bits, ubit_t *bits_out)

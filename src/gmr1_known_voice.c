@@ -1,8 +1,10 @@
 // gmr1_known_voice.c
 #include <string.h>
 #include "ks_known.h"
-#include "gmr1_r20_tch3.h"   // или твой gmr1_d11_voice.h / r212_tch3.h и т.п.
+#include <string.h>
+#include "ks_known.h"
 #include "gmr1_d11_voice.h"
+#include "gmr1_r212_tch3.h"
 
 int gmr1_tch3_known_fields(uint16_t n_bits,
                            struct gmr1_known_field *out,

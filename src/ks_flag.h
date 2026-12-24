@@ -1,3 +1,6 @@
+#pragma once
+#include <stdint.h>
+
 struct gmr1_ks_frag_meta {
     uint32_t frame_id;
     uint8_t  direction;
